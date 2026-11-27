@@ -79,12 +79,6 @@ motif logos. It is the quickest way to see what this code does:
 uv run jupyter lab notebooks/target_libraries.ipynb
 ```
 
-It runs on a synthetic library with a planted preference, because the
-sequencing data is not public; point its `read_counts` at your own count files
-to run it on real data. It also shows why the significance call pairs a p-value
-with a minimum count, which is not obvious and matters: on these ten-position
-windows the p-value alone calls 80% of the library selected.
-
 ## Use
 
 Reads to counts, over a directory tree of batches each containing a
@@ -117,39 +111,6 @@ mixture = fit_mixture_model(significant, seq_len=8, n_states=2)
 plot_motif_logo(significant)
 ```
 
-## What is not in this repository
-
-- **The sequencing data and the measurement store.** The reads and the
-  PostgreSQL database they were held in are not public, so neither the schema
-  nor the `from_db` constructors are included: nobody outside the group could
-  run them, and carrying a database layer that cannot be used is not what a
-  minimal release should be. An `Experiment` is built from count tables
-  directly, which is what the notebook does.
-- **Figure composition.** The published figures are layered PDFs assembled from
-  these outputs together with structural renders. The assembly is a separate
-  toolchain and is not part of the analysis.
-- **The rest of the group's analysis code.** This repository is the subset that
-  the paper's sequencing figures depend on. The neural-network models are not
-  part of it: the paper's logos are measured motifs, not predicted ones, so the
-  one function that drew a predicted logo was removed along with them. Nothing
-  shipped here refers to code that is absent.
-
-The released modules are otherwise reproduced from the internal repository they
-were run from, so that the released code is the code that produced the figures.
-Three deliberate deviations, none of which touches a computation:
-
-1. **The database layer is removed**, and with it the code that only existed to
-   serve it: `db/`, `experiment/batch.py`, `config.py`, the `from_db` and
-   `write_to_db` constructors on `Experiment` and `NormalizedExperiment`, and
-   `ExperimentBatchVisualizer`. These read and wrote a database that is not
-   public. Nothing that computes a background, a significance call, a mixture or
-   a logo was touched.
-2. `from __future__ import annotations` is removed throughout. The floor here is
-   Python 3.14, where PEP 649 makes annotations lazy and the import is a no-op;
-   upstream still targets 3.13, where it is load-bearing.
-3. The `__init__.py` files, this README and the packaging were written for the
-   release.
-
 ## Tests
 
 ```bash
@@ -171,42 +132,10 @@ and that the Q0 and flank-gated definitions differ by exactly the read they
 should. It then carries those counts through the background model, the
 significance call and the logo.
 
-Everything is synthetic. The suite needs neither the sequencing data nor a
-database, so a reader of the paper can run it. The end-to-end test needs BLAST+
-and skips itself if `blastn` is not on `PATH`.
-
-## Environment
-
-The published analysis was run on Python 3.13 with NumPy 2.5.1, Polars 1.42.1,
-SciPy 1.18.0, scikit-learn 1.9.0, Biopython 1.87, Matplotlib 3.11.0, Logomaker
-0.8.7 and psycopg 3.3.4. This release raises the floor to Python 3.14 and the
-suite passes there; `uv.lock` pins a resolved environment exactly, which `uv
-sync` reproduces.
-
-Polars is capped below 2.0 deliberately. The 2.x series changes behaviour this
-code relies on when it builds the background probability matrix, and the test
-suite fails against it rather than producing quietly different numbers.
-
 ## Citation
 
-If you use this code, please cite the paper:
+This source code was used in the analysis for the following paper. 
 
 > Dayrell-Armes, N. *et al.* (2026). Structural basis for reprogramming group II
 > intron target specificity. *bioRxiv* 2026.11.13.765053.
 > <https://doi.org/10.64898/2026.11.13.765053>
-
-## Licence
-
-**Not settled — do not publish this repository until it is.**
-
-[LICENSE](LICENSE) currently holds a *drafted* all-rights-reserved notice. It
-was written as a placeholder, not chosen: no permission to use, copy, modify or
-redistribute is granted by it, and the copyright holder named in it is inferred
-from the organisation name rather than confirmed. Both the terms and the holder
-need deciding by someone with the authority to decide them.
-
-Two things to weigh. All-rights-reserved is a defensible position for code
-published only to be read and checked, but it is in tension with a
-code-availability statement, which readers generally take to mean they may run
-and build on the code. And whichever way it goes, `pyproject.toml` has no
-`license` field yet, so the published package metadata will not carry the terms.
