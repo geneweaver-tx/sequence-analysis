@@ -30,11 +30,6 @@ every valid A/C/G/T assignment at hard Q0 agreed better with replicate
 measurements than a Q10 filter. Q0 is the default for that reason; it is not an
 absence of quality control.
 
-The paired EBS1/EBS2 tract extraction is **not** part of this release, in
-either half: that line of work is not what the paper's figures rest on, so its
-profile, its script and its library module were all left out together rather
-than leaving a profile that could be selected and would then fail.
-
 ## Target coordinates
 
 Target positions are numbered relative to the insertion site. The last base of
