@@ -1,0 +1,39 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+.DS_Store
+.ipynb_checkpoints/
+# data/ holds real sequencing output. The count tables the notebook reads are
+# tracked, so a fresh clone can redraw the paper's panels. The raw reads, the
+# BLAST output and the extracted sequences are not: single files there run to
+# several hundred megabytes, over GitHub's 100 MB per-file limit.
+#
+# Re-inclusion needs every parent directory to stay un-ignored, so each level
+# is ignored and then the wanted part named back in.
+data/*
+!data/*/
+data/*/*
+!data/*/barcode_keys.csv
+!data/*/results/
+data/*/results/*
+!data/*/results/counts/
+data/*/results/counts/*
+
+# Only the tables the figures are drawn from. Figure 5E reads barcodes 47
+# (Voyager-1), 51 (E143D) and 53 (E143K) against library barcode 61; Figure 6
+# panel 2C reads barcode 41 against library 63. The remaining barcodes in these
+# batches are unpublished constructs, and their per-barcode library counts are
+# not read at all, so neither is tracked.
+!data/exq0056_4/results/counts/47_counts.csv
+!data/exq0056_4/results/counts/51_counts.csv
+!data/exq0056_4/results/counts/53_counts.csv
+!data/exq0056_4/results/counts/61_lib_counts.csv
+!data/exq0031_16/results/counts/41_counts.csv
+!data/exq0031_16/results/counts/63_lib_counts.csv

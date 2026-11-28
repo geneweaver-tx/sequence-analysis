@@ -1,0 +1,125 @@
+[project]
+name = "geneweaver-sequence-analysis"
+version = "1.0.0"
+description = "Nanopore retrohoming-assay sequence analysis for the Voyager-1 target-specificity study"
+readme = "README.md"
+requires-python = ">=3.14"
+# The code is MIT. The count tables under data/ are not: they are CC BY-NC 4.0,
+# under LICENSE-DATA. license-files is therefore named explicitly rather than
+# left to the default LICEN[CS]E* glob, which would pull the data terms into a
+# distribution that contains no data and declares itself MIT.
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Bioinformatics",
+]
+
+# Lower bounds are the versions the published analysis was run with. Polars is
+# additionally capped below 2.0: the 2.x series changes behaviour this code
+# depends on and the test suite fails against it. uv.lock pins the exact
+# environment the analysis was validated in; see the README.
+dependencies = [
+    "biopython>=1.87",
+    "logomaker>=0.8.7",
+    "matplotlib>=3.11.0",
+    "numpy>=2.5.1",
+    "polars>=1.42.1,<2",
+    "pyarrow>=21.0.0",
+    "scikit-learn>=1.9.0",
+    "scipy>=1.18.0",
+]
+
+[dependency-groups]
+# ruff is held at the 0.15 series, the version this code was written and
+# checked against. 0.17 turns on rules that did not exist then, so a newer ruff
+# reports style findings against files that are reproduced unmodified.
+dev = [
+    "pytest>=8.4.1",
+    "pytest-cov>=6.0.0",
+    "ruff>=0.15.21,<0.16",
+    # The notebook under notebooks/ is executed as part of the checks, so
+    # it cannot fall out of step with the library without the suite saying so.
+    "jupyter>=1.1.1",
+    "nbconvert>=7.16",
+]
+
+[project.urls]
+Repository = "https://github.com/geneweaver-tx/sequence-analysis"
+Paper = "https://doi.org/10.64898/2026.11.13.765053"
+
+[project.scripts]
+process-fastq = "process_fastq:main"
+
+[build-system]
+requires = ["hatchling>=1.27"]  # 1.27 is where PEP 639 license/license-files land
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/geneweaver"]
+# process_fastq.py imports process_quality_observations for its
+# --profile quality-observations route, so both scripts have to ship or
+# that profile raises ModuleNotFoundError from an installed wheel.
+only-include = [
+    "src/geneweaver",
+    "scripts/process_fastq.py",
+    "scripts/process_quality_observations.py",
+]
+sources = ["src", "scripts"]
+
+[tool.hatch.build.targets.sdist]
+# Keep data/ out of the artefacts. The wheel and the sdist are then code alone,
+# matching the MIT declared in their metadata; the count tables stay in the
+# repository, where LICENSE-DATA governs them. The pattern has to match the
+# files: "data", "/data" and "data/" all build an sdist with the counts in it.
+exclude = ["data/**"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "scripts"]
+# The suite is warning-free, and a warning is usually the first sign of a
+# numerical edge case or a dependency changing under us, so fail on one rather
+# than let it accumulate in the summary. Silence a specific warning at the test
+# that provokes it, with a comment saying why.
+filterwarnings = ["error"]
+
+# Reproduced from the repository this code was extracted from, so that files
+# copied unmodified lint under the rules they were written to.
+[tool.ruff]
+line-length = 88
+indent-width = 4
+target-version = "py314"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+[tool.ruff.lint]
+# TCH (flake8-type-checking) is deliberately not selected here, though the
+# source repository selects it. Under a 3.14 floor ruff knows PEP 649 makes
+# annotations lazy, so it asks for every type-only import to move into a
+# TYPE_CHECKING block. These modules are reproduced unmodified from a
+# repository that still targets 3.13, where that rewrite is not merely noise:
+# an import moved behind TYPE_CHECKING is absent at runtime, and several of
+# these names are also used as values.
+extend-select = ["E", "F", "I", "N", "W", "B", "C4", "UP", "ARG", "SIM", "TID", "Q"]
+ignore = [
+    "E501",  # line too long, handled by the formatter
+    "E402",  # module level import not at top of file
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F405", "F403", "F401"]
+"**/{test,tests,docs,tools}/*" = ["F405", "F403", "F401"]
+
+# N806 (non-lowercase local): design matrices (X), kernels (K), distance
+# matrices (D), Cholesky factors (L) and graphs (G) follow the notation of the
+# maths they implement; lowercasing them makes the code harder to check against
+# the source formulae.
+"src/geneweaver/experiment/mixture.py" = ["N806"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["geneweaver"]
